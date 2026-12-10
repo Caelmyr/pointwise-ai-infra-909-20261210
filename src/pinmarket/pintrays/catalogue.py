@@ -65,6 +65,24 @@ class Trays:
                 'parts': tape['record_count'], 'quote_paper': dict(sorted(ranks.items())),
                 'pins': [{'pin': row['pin'], 'label': row['label'], 'span': row['span']} for row in tape['pins']]}
 
+    def endorsements(self, code):
+        tape = self.ribbon(code)
+        printed = {row['pin']: row for row in tape['pins']}
+        proposals = []
+        for found in tape['proposals']:
+            lines = []
+            floors_met = True
+            for line in found['lines']:
+                pin = printed[line['pin']]
+                met = line['payout'] >= pin['floor']
+                floors_met = floors_met and met
+                lines.append({'pin': line['pin'], 'vendor': pin['vendor'], 'payout': line['payout'],
+                              'floor': pin['floor'], 'meets_floor': met, 'span': line['span']})
+            reason = 'withdrawn' if found['status'] != 'consented' else 'ok' if floors_met else 'below_floor'
+            proposals.append({'proposal': found['proposal'], 'status': found['status'], 'total': found['total'],
+                              'span': found['span'], 'sellable': reason == 'ok', 'verdict': reason, 'lines': lines})
+        return {'ribbon': code, 'sha256': tape['sha256'], 'proposals': proposals}
+
     def annotation_strip(self, code, start, end):
         tape = self.ribbon(code)
         number(start, 'first byte', 0, tape['octets'])

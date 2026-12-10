@@ -16,6 +16,8 @@
 
 文本须是 1 到 96 字节的非空可打印 UTF-8。实物号和卖家号从 1 开始，标价不得低于正整数底价。封带核查实物记录数和签注记录数。一条带最多接收 65536 字节。重复实物编号、半条命令和封带后尾字节会使本次导入失败。
 
+`B` 开一份暂存报价，后接若干 `Q` 应付行，由 `K` 或 `X` 封案。结束标记必须对应当前打开的提案号，签注金额必须等于逐行应付之和。提案号在同一条带内只能用一次，不可嵌套；提案打开期间不得再印实物。每份提案至少涉及两件已登记的不同胸针，`Q` 行不得落在提案之外或重复同一胸针。每份提案留存提案编号、签注状态和原始字节范围，封带校验成功后才可用于柜台；未关闭提案同样使本次导入失败，不留下可售实物。只有 `K` 同意且各行应付都达到该件寄卖底价的提案才可合售，`X` 和未过底价的提案仍可经 `/report/endorsements` 查证。
+
 ## 写入路径
 
 HTTP 请求正文是 JSON 对象，CLI 用同一表单名和字段。分钟是当班时钟，所有区间端点包含在内。
@@ -25,10 +27,11 @@ HTTP 请求正文是 JSON 对象，CLI 用同一表单名和字段。分钟是�
 | `seller` | `vendor name counter opens closes` | 登记一个寄卖账户 |
 | `ribbon` | `ribbon counter minute chunks` | 从十六进制块接收来带 |
 | `offer` | `offer ribbon kind authority built closes lines` | 记录人工授权报价，行有 `pin payout` |
+| `quote` | `offer ribbon proposal authority built closes` | 把带上已同意的签注转成合售报价，分账行取自来带 |
 | `board` | `board ribbon offers mode begins steward` | 发布收银可扫描的柜台价牌 |
 | `sale` | `payment board code minute cash buyer clerk` | 消耗实物并结算，可重打收据 |
 | `remittance` | `transfer vendor amount at steward` | 将已确认的应收转付给寄卖人 |
 
-`kind` 与 `mode` 使用 `single` 或 `paired`。单售价牌以原标价发布，合售的每行金额必须高于或等于其寄卖底价。柜台价牌覆盖同带全部实物，每个胸针仅在一张价牌上可用。到期或已售的价牌不可再成交。已售收据中包含付款、交易价格、找零字段和寄卖人应收。
+`kind` 与 `mode` 使用 `single` 或 `paired`。单售价牌以原标价发布，合售的每行金额必须高于或等于其寄卖底价。柜台价牌覆盖同带全部实物，每个胸针仅在一张价牌上可用。到期或已售的价牌不可再成交。收银收下的现金不得低于价牌，超出部分作为找零；已售收据中包含付款、实收现金、交易价格、找零字段和寄卖人应收。相同付款编号和相同请求重试读回原收据。
 
-`GET /report/stock` 查询实物状态，`/report/labels` 查询可扫码价牌，`/report/slip` 重打成交收据，`/report/statement` 读卖家资金，`/report/reconcile` 对实收和出库复核。`GET /menu` 支持查询所需参数。HTTP 成功返回 200，输入出错返回 400，入口或记录不存在返回 404，账本错误返回 503。
+`GET /report/stock` 查询实物状态，`/report/labels` 查询可扫码价牌，`/report/slip` 重打成交收据，`/report/statement` 读卖家资金，`/report/reconcile` 对实收和出库复核，`/report/endorsements` 查来带签注状态与可用性。`GET /menu` 支持查询所需参数。HTTP 成功返回 200，输入出错返回 400，入口或记录不存在返回 404，账本错误返回 503。

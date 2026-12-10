@@ -77,21 +77,57 @@ class Ribbon:
             raise self.fault
         if not self.sealed:
             raise RibbonError(self.absolute, 'missing seal or unfinished frame')
-        pins, other, closes = {}, [], 0
+        pins, other, closes, proposals = {}, [], 0, []
+        draft = None
         for drawing in self.frames[:-1]:
-            if drawing['command'] == 'I':
+            command = drawing['command']
+            if command == 'I':
+                if draft is not None:
+                    raise RibbonError(drawing['span'][0], 'physical print inside an open proposal')
                 key = drawing['pin']
                 if key in pins:
                     raise RibbonError(drawing['span'][0], 'pin already printed on this ribbon')
                 pins[key] = drawing
-            else:
-                other.append(drawing)
-                closes += drawing['command'] in ('K', 'X')
+                continue
+            other.append(drawing)
+            if command == 'M':
+                continue
+            if command == 'B':
+                if draft is not None:
+                    raise RibbonError(drawing['span'][0], 'proposal opens before the current one closes')
+                if any(row['proposal'] == drawing['proposal'] for row in proposals):
+                    raise RibbonError(drawing['span'][0], 'proposal number already used on this ribbon')
+                draft = {'proposal': drawing['proposal'], 'opened': drawing['span'], 'lines': []}
+                continue
+            if command == 'Q':
+                if draft is None:
+                    raise RibbonError(drawing['span'][0], 'payout line outside an open proposal')
+                if drawing['pin'] not in pins:
+                    raise RibbonError(drawing['span'][0], 'payout line names an unregistered pin')
+                if any(line['pin'] == drawing['pin'] for line in draft['lines']):
+                    raise RibbonError(drawing['span'][0], 'pin repeats inside one proposal')
+                draft['lines'].append({'pin': drawing['pin'], 'payout': drawing['payout'], 'span': drawing['span']})
+                continue
+            if draft is None:
+                raise RibbonError(drawing['span'][0], 'endorsement without an open proposal')
+            if drawing['proposal'] != draft['proposal']:
+                raise RibbonError(drawing['span'][0], 'endorsement names a different proposal')
+            total = sum(line['payout'] for line in draft['lines'])
+            if drawing['total'] != total:
+                raise RibbonError(drawing['span'][0], 'endorsement total differs from the payout lines')
+            if len(draft['lines']) < 2:
+                raise RibbonError(drawing['span'][0], 'proposal needs at least two distinct registered pins')
+            closes += 1
+            proposals.append({'proposal': draft['proposal'], 'status': 'consented' if command == 'K' else 'withdrawn',
+                              'total': total, 'lines': draft['lines'], 'span': [draft['opened'][0], drawing['span'][1]]})
+            draft = None
+        if draft is not None:
+            raise RibbonError(draft['opened'][0], 'proposal never closed by an endorsement')
         final = self.frames[-1]
         if final['items'] != len(pins) or final['closes'] != closes or not pins:
             raise RibbonError(final['span'][0], 'physical declarations and seal totals differ')
         return {'sha256': self.digest.hexdigest(), 'octets': self.absolute, 'pins': list(pins.values()),
-                'annotations': other, 'seal': final, 'record_count': len(self.frames)}
+                'annotations': other, 'proposals': proposals, 'seal': final, 'record_count': len(self.frames)}
 
 
 def scan(chunks):

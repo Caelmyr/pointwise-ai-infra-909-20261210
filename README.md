@@ -26,7 +26,7 @@ python3 -m pinmarket --market var/east.sqlite get menu
 python3 -m pinmarket --market var/east.sqlite serve --port 19290
 ```
 
-HTTP 使用 `/intake/<form>` 和 `/report/<view>`，在 `/menu` 可查表单名、查询和参数。参见 [协议与字段](docs/SPEC.md) 和 [账本设计](docs/DESIGN.md)。
+HTTP 使用 `/intake/<form>` 和 `/report/<view>`，在 `/menu` 可查表单名、查询和参数。参见 [协议与字段](docs/SPEC.md) 和 [账本设计](docs/DESIGN.md)。来带合售签注的默认出价做法、找零成交与复验步骤见 [合售签注的实现说明](docs/ENDORSEMENTS.md)。
 
 ## 可选 Docker Compose
 

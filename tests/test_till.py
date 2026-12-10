@@ -34,7 +34,7 @@ class TestTill(CounterCase):
 
     def test_under_tender_preserves_seller_and_stock(self):
         code = self.paired()['labels'][0]['code']
-        with self.assertRaisesRegex(ValueError, 'must equal'):
+        with self.assertRaisesRegex(ValueError, 'at least'):
             self.purchase(code, cash=819)
         self.assertEqual(self.report('stock', counter='East', at=24)['counts'], {'present': 2})
         self.assertEqual(self.report('payable', counter='East', at=24)['total_payable'], 0)

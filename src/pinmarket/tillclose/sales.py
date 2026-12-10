@@ -20,10 +20,11 @@ class Till:
         board, tag, offer = self.boards.label(request.board, request.code, request.minute)
         if any(self.trays.taken(line['pin']) for line in offer['lines']):
             raise ValueError('price tag includes a pin already given to a buyer')
-        if request.cash != offer['price']:
-            raise ValueError('cash received must equal printed price')
+        if request.cash < offer['price']:
+            raise ValueError('cash received must be at least the printed price')
         settled = {'board': board['board'], 'counter': board['counter'], 'code': tag['code'], 'offer': offer['offer'],
-                   'kind': offer['kind'], 'minute': request.minute, 'cash': request.cash, 'change': 0,
+                   'kind': offer['kind'], 'minute': request.minute, 'cash': request.cash,
+                   'change': request.cash - offer['price'],
                    'price': offer['price'], 'clerk': request.clerk, 'buyer': request.buyer,
                    'lines': offer['lines'], 'request': request.fields()}
         settled['receipt'] = stamp(settled)

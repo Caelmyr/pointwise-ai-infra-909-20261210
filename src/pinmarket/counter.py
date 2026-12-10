@@ -7,7 +7,8 @@ from .tillclose import Till
 
 
 INTAKE = {'seller': ('owners', 'open'), 'ribbon': ('trays', 'register'), 'offer': ('price', 'draft'),
-          'board': ('boards', 'publish'), 'sale': ('till', 'charge'), 'remittance': ('owners', 'pay')}
+          'quote': ('price', 'quote'), 'board': ('boards', 'publish'), 'sale': ('till', 'charge'),
+          'remittance': ('owners', 'pay')}
 VIEWS = {
     'title-index': ('trays', 'title_index', 'code'), 'seller-quote': ('price', 'transfer_quote', 'code', '#vendor'),
     'listed-pin': ('boards', 'find_pin', 'board', '#pin', '#now'), 'pin-sale': ('till', 'sale_by_pin', '#pin'),
@@ -26,7 +27,8 @@ VIEWS = {
     'seller-totals': ('owners', 'split_day', 'counter', '#start', '#end'),
     'ribbon': ('trays', 'ribbon', 'code'), 'pin': ('trays', 'pin', '#pin'),
     'stock': ('trays', 'inventory', 'counter', '#at'), 'supplier-tray': ('trays', 'supplier_tray', 'code', '#vendor'),
-    'ribbon-marks': ('trays', 'tape_marks', 'code'), 'offer': ('price', 'offer', 'code'),
+    'ribbon-marks': ('trays', 'tape_marks', 'code'), 'endorsements': ('trays', 'endorsements', 'code'),
+    'offer': ('price', 'offer', 'code'),
     'ribbon-prices': ('price', 'proposals', 'ribbon', '#minute'),
     'board': ('boards', 'board', 'name'), 'labels': ('boards', 'open_labels', 'board', '#now'),
     'signs': ('boards', 'display_sheet', 'board', '#now'),

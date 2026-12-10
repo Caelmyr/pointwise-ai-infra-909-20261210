@@ -1,7 +1,7 @@
 from collections import Counter
 
-from ..consignors import ident, number
-from .papers import Paper
+from ..consignors import form, ident, number
+from .papers import Paper, Share
 
 
 class PriceBook:
@@ -12,12 +12,31 @@ class PriceBook:
 
     def draft(self, form):
         request = Paper.parse(form)
+        ribbon = self.pins.ribbon(request.ribbon)
+        return self.keep(request, ribbon)
+
+    def quote(self, body):
+        form(body, 'offer ribbon proposal authority built closes')
+        tape = self.pins.ribbon(ident(body['ribbon'], 'ribbon'))
+        wanted = number(body['proposal'], 'proposal', 0, 255)
+        found = next((row for row in tape['proposals'] if row['proposal'] == wanted), None)
+        if found is None:
+            raise LookupError('no such proposal on this ribbon')
+        if found['status'] != 'consented':
+            raise ValueError('proposal was withdrawn and cannot be priced')
+        built = number(body['built'], 'offer built minute')
+        request = Paper(ident(body['offer'], 'offer'), tape['ribbon'], 'paired',
+                        ident(body['authority'], 'authorization'), built,
+                        number(body['closes'], 'offer closing', built),
+                        tuple(Share(line['pin'], line['payout']) for line in found['lines']))
+        return self.keep(request, tape)
+
+    def keep(self, request, ribbon):
         prior = self.offers.get(request.offer)
         if prior:
             if prior['paper'] == request.terms():
                 return prior
             raise ValueError('offer number already names different price terms')
-        ribbon = self.pins.ribbon(request.ribbon)
         if request.built < ribbon['minute']:
             raise ValueError('offer predates ribbon intake')
         lines = [self.valid_share(ribbon, request, line) for line in request.lines]
