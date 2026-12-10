@@ -1,0 +1,9 @@
+services:
+  app:
+    build: .
+    ports:
+      - "19290:8080"
+    volumes:
+      - enamel-till:/stall/var
+volumes:
+  enamel-till:
